@@ -100,7 +100,7 @@ class RealRomTest(unittest.TestCase):
             dst = os.path.join(d, "out.p1")
             code, out = run_main("--p1", ROM_PATH, "--out", dst, "--seed", "1234", "--holes", "--pins")
             self.assertEqual(code, 0)
-            self.assertEqual(out, "TurfMastRand Version 0.1\nSeed: 00001234\n")
+            self.assertEqual(out, "TurfMastRand.py v0.2\nSeed: 00001234\n")
             with open(dst, "rb") as f:
                 data = f.read()
         self.assertEqual(len(data), len(load_rom()))
@@ -171,7 +171,7 @@ class RealRomTest(unittest.TestCase):
             p = subprocess.run(
                 [sys.executable, "-B", SCRIPT, "--p1", ROM_PATH, "--out", os.path.join(d, "o"), "--seed", "7", "--holes"],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, cwd=d)
-            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "TurfMastRand Version 0.1\nSeed: 00000007\n", ""))
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "TurfMastRand.py v0.2\nSeed: 00000007\n", ""))
 
     def test_script_usage_exit_code(self):
         p = subprocess.run([sys.executable, "-B", SCRIPT], stdout=subprocess.PIPE, stderr=subprocess.PIPE,

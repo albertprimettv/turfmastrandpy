@@ -84,7 +84,7 @@ class Pcg32:
 # ---------------------------------------------------------------------------
 
 VERSION_MAJOR = 0
-VERSION_MINOR = 1
+VERSION_MINOR = 2
 
 EXPECTED_SHA1 = "e7ef87e1de21d2bb17ef17bb08657e92363f0e9a"
 
@@ -95,6 +95,98 @@ HOLE_COUNT = HOLES_PER_COURSE * COURSE_COUNT
 # Per-course hole info tables, in course order.
 HOLE_INFO_OFFSETS = (0x157B6C, 0x157EFC, 0x1580C4, 0x157D34)
 HOLE_INFO_STRIDE = 24
+
+# The scorecard's par rows are sprite frames, not text: this table holds a frame
+# pointer for the front and back nine of each course, in course order.
+SCORECARD_PAR_FRAMES = 0x177520
+# Unused (zero filled) space for the replacement frames, up to the banner at 0xFFF80.
+SCORECARD_FRAME_SPACE = 0xFFA70
+# Position of the par row relative to the sprite's origin, as in the original frames.
+SCORECARD_ROW_X = -84
+SCORECARD_ROW_Y = 6
+# How to draw each digit in the card's 6x6 pixel font: (tile, x, y) for each tile, with
+# y pointing down, relative to the digit's top left corner. Only 3, 4 and 5 have a tile
+# of their own. The others are made by stacking unrelated tiles whose pixels all lie
+# within the digit and together cover it, which works because they're drawn all black.
+SCORECARD_DIGITS = (
+    ((0x6EE5, -3, -4), (0xAB96, 0, 1), (0xFA2A, -14, -1), (0x6EDD, -3, 1)),  # 0
+    ((0x3A3C, -12, -10), (0x763F, -12, 1)),  # 1
+    ((0x6EE5, -3, -4), (0x9910, -2, -9), (0x6D8D, -1, 0), (0x6956, -4, -2)),  # 2
+    ((0x6C29, -9, 0),),  # 3
+    ((0x6C27, -3, 0),),  # 4
+    ((0x6C3C, -3, 0),),  # 5
+    ((0x6C2A, -11, 0), (0xFA2A, -14, -1), (0x7081, -10, -10)),  # 6
+    ((0xDB1A, 0, 0), (0xDF65, 4, 0), (0xA4C5, -12, -1)),  # 7
+    ((0x6C2A, -11, 0), (0x2B2B, 0, -12), (0xA067, -10, -10), (0x951C, 0, 2)),  # 8
+    ((0x29DF, 0, -12), (0x9AF9, 2, -12), (0xE77E, 4, -5), (0x6EDD, -3, 1)),  # 9
+)
+# The par rows share a palette with the card, so they get an all black one of their own.
+# These are the operands of the two "move.w #$198,d1" that select it.
+SCORECARD_PALETTE_IDS = (0x17688A, 0x1768BA)
+SCORECARD_PALETTE_SPACE = 0xFFA30
+# 68000 address of the game's palettes: 16 colours of 4 bytes each.
+PALETTE_BANK = 0xAD730
+PALETTE_SIZE = 64
+
+# The game's code assumes a par of 36 for nine holes and 72 for eighteen. This table of
+# {u16 front nine, u16 all 18} for each course, followed by PAR_CODE, replaces that.
+PAR_TOTALS_SPACE = 0xFF9A0
+PAR_CODE = bytes.fromhex(
+    # lookup: d6 = par total of the current course; d6 is 0 for the front nine, 2 for 18
+    "48E78040"      # 00  movem.l d0/a1,-(a7)
+    "30390010D4B8"  # 04  move.w  $10D4B8.l,d0      course index
+    "E548"          # 0A  lsl.w   #2,d0
+    "D046"          # 0C  add.w   d6,d0
+    "43FAFFE0"      # 0E  lea     table(pc),a1
+    "3C310000"      # 12  move.w  (a1,d0.w),d6
+    "4CDF0201"      # 16  movem.l (a7)+,d0/a1
+    "4E75"          # 1A  rts
+    # nine_colour: replaces move.w #$24,$5c(a0)
+    "2F06"          # 1C  move.l  d6,-(a7)
+    "7C00"          # 1E  moveq   #0,d6
+    "6004"          # 20  bra.s   $26
+    # round_colour: replaces move.w #$48,$5c(a0)
+    "2F06"          # 22  move.l  d6,-(a7)
+    "7C02"          # 24  moveq   #2,d6
+    "6100FFD8"      # 26  bsr.w   lookup
+    "3146005C"      # 2A  move.w  d6,$5c(a0)
+    "2C1F"          # 2E  move.l  (a7)+,d6
+    "4E75"          # 30  rts
+    # nine_sum: d7 = strokes for nine holes, adjusted so that 36 means par
+    "4EB900073B46"  # 32  jsr     $73B46.l
+    "7C00"          # 38  moveq   #0,d6
+    "6100FFC4"      # 3A  bsr.w   lookup
+    "9E06"          # 3E  sub.b   d6,d7
+    "06070024"      # 40  addi.b  #$24,d7
+    "4E75"          # 44  rts
+    # round_sum: d7 = strokes for 18 holes, adjusted so that 72 means par
+    "4EB900073B28"  # 46  jsr     $73B28.l
+    "7C02"          # 4C  moveq   #2,d6
+    "6100FFB0"      # 4E  bsr.w   lookup
+    "9E06"          # 52  sub.b   d6,d7
+    "06070048"      # 54  addi.b  #$48,d7
+    "4E75"          # 58  rts
+    # high_score: replaces subi.b #$48,d0 and moveq #4,d1
+    "2F06"          # 5A  move.l  d6,-(a7)
+    "7C02"          # 5C  moveq   #2,d6
+    "6100FFA0"      # 5E  bsr.w   lookup
+    "9006"          # 62  sub.b   d6,d0
+    "2C1F"          # 64  move.l  (a7)+,d6
+    "7204"          # 66  moveq   #4,d1
+    "4E75"          # 68  rts
+)
+# For each routine in PAR_CODE, the 6-byte instructions to replace with a call to it.
+PAR_CALLS = {
+    # colours of the OUT and TOTAL scores: one player, then each of two players
+    0x1C: (0x17609C, 0x1760C4, 0x17624A, 0x176272, 0x1763FA, 0x176422),
+    0x22: (0x176158, 0x176192, 0x1761BE, 0x176306, 0x176340, 0x17636C, 0x1764B6, 0x1764F0, 0x17651C),
+    # sound cue after the front nine
+    0x32: (0x17668C, 0x1766C2, 0x1766D8),
+    # whether a score makes the high score table
+    0x46: (0x173BC6, 0x173BE4, 0x173C2C, 0x173C36),
+    # the score to par stored in the high score table
+    0x5A: (0x173DDE,),
+}
 
 MASK32 = 0xFFFFFFFF
 
@@ -275,6 +367,62 @@ def randomize_holes(rng: Pcg32, data: bytearray) -> None:
         patch_trees(data, offset, tree_type)
 
 
+def scorecard_par_frame(pars: Sequence[int], total: int) -> bytes:
+    """Build the sprite frame for one par row: nine pars and a two-digit total.
+
+    A frame is {u8 parts, u8 flags}, then {s16 x, s16 y, u8 columns, u8 rows,
+    u16 tiles[]} for each part, with y pointing up. Every tile gets its own part.
+    """
+    tens, ones = divmod(total, 10)
+    digits = [(3 + 19 * hole, par) for hole, par in enumerate(pars)] + [(176, tens), (183, ones)]
+
+    parts = [struct.pack(">hhBBH", SCORECARD_ROW_X + left + x, SCORECARD_ROW_Y - y, 1, 1, tile)
+             for left, digit in digits for tile, x, y in SCORECARD_DIGITS[digit]]
+    return struct.pack(">BB", len(parts), 0) + b"".join(parts)
+
+
+def course_pars(data: bytearray, hole_info_offset: int) -> List[int]:
+    return [data[read_pointer(data, hole_info_offset + hole * HOLE_INFO_STRIDE) + 1]
+            for hole in range(HOLES_PER_COURSE)]
+
+
+def patch_scorecard(data: bytearray) -> None:
+    """Make the scorecard's par rows match the holes now on each course."""
+    frame_offset = SCORECARD_FRAME_SPACE
+    pointer_offset = SCORECARD_PAR_FRAMES
+    for hole_info_offset in HOLE_INFO_OFFSETS:
+        pars = course_pars(data, hole_info_offset)
+        # The back nine's row shows the total for all 18 holes.
+        for row, total in ((pars[:9], sum(pars[:9])), (pars[9:], sum(pars))):
+            frame = scorecard_par_frame(row, total)
+            data[frame_offset:frame_offset + len(frame)] = frame
+            # The first half of the file is mapped at 0x200000.
+            write32(data, pointer_offset, 0x200000 + frame_offset)
+            frame_offset += len(frame)
+            pointer_offset += 4
+
+    data[SCORECARD_PALETTE_SPACE:SCORECARD_PALETTE_SPACE + PALETTE_SIZE] = bytes(PALETTE_SIZE)
+    # Palettes are selected by index, and this one lies beyond the end of the bank.
+    palette_id = (0x200000 + SCORECARD_PALETTE_SPACE - PALETTE_BANK) // PALETTE_SIZE
+    for offset in SCORECARD_PALETTE_IDS:
+        write16(data, offset, palette_id)
+
+
+def patch_par_totals(data: bytearray) -> None:
+    """Make the game compare total scores with each course's par, not 36 and 72."""
+    table = b""
+    for hole_info_offset in HOLE_INFO_OFFSETS:
+        pars = course_pars(data, hole_info_offset)
+        table += struct.pack(">HH", sum(pars[:9]), sum(pars))
+    block = table + PAR_CODE
+    data[PAR_TOTALS_SPACE:PAR_TOTALS_SPACE + len(block)] = block
+    for routine, offsets in PAR_CALLS.items():
+        address = 0x200000 + PAR_TOTALS_SPACE + len(table) + routine
+        for offset in offsets:
+            write16(data, offset, 0x4EB9)  # jsr address.l
+            write32(data, offset + 2, address)
+
+
 def randomize(data: bytearray, seed: int, holes: bool, pins: bool) -> None:
     """Apply the randomizer in place to a verified p1 image."""
     rng = Pcg32()
@@ -284,24 +432,26 @@ def randomize(data: bytearray, seed: int, holes: bool, pins: bool) -> None:
     if holes:
         rng.srandom((seed + 0x100000) & MASK32, DEFAULT_INC)
         randomize_holes(rng, data)
+        patch_scorecard(data)
+        patch_par_totals(data)
     if pins:
         rng.srandom((seed + 0x200000) & MASK32, DEFAULT_INC)
         for offset in HOLE_INFO_OFFSETS:
             randomize_pins(rng, data, offset)
 
-    # patch the title screen banner with randomizer info
-    banner = b"TurfMastRand V%d.%d Seed %08X\xFE" % (VERSION_MAJOR, VERSION_MINOR, seed)
-    data[0xFFFC0:0xFFFC0 + len(banner)] = banner
-    write32(data, 0x17EEDE, 0x2FFFC0)
+    # patch the title screen banner with the program version and seed
+    title = b"TurfMastRand.PY v%d.%d 0x%08X" % (VERSION_MAJOR, VERSION_MINOR, seed)
+    banner = title + b"\xFE"
+    data[0xFFF80:0xFFF80 + len(banner)] = banner
+    write32(data, 0x17EEDE, 0x2FFF80)
     write16(data, 0x17EEE6, 0x7097)
-    write32(data, 0x17EECE, 0x2FFFC0)
+    write32(data, 0x17EECE, 0x2FFF80)
     write16(data, 0x17EECA, 0x7097)
 
     byteswap(data)
 
-    # place a human readable watermark in the rom
-    watermark = b"TurfMastRandV%d.%dSeed%08XGLHF" % (VERSION_MAJOR, VERSION_MINOR, seed)
-    data[0xFFFE0:0xFFFE0 + len(watermark)] = watermark
+    # place the same text in the rom as a human readable watermark
+    data[0xFFFC0:0xFFFC0 + len(title)] = title
 
 
 def parse_seed(text: str) -> Optional[int]:
@@ -387,7 +537,7 @@ def main(argv: List[str]) -> int:
     with out_file:
         out_file.write(data)
 
-    print(f"TurfMastRand Version {VERSION_MAJOR}.{VERSION_MINOR}")
+    print(f"TurfMastRand.py v{VERSION_MAJOR}.{VERSION_MINOR}")
     print(f"Seed: {seed:08X}")
     return 0
 

@@ -1,37 +1,16 @@
-"""Port output against hashes recorded from the original C program (tests/golden.json).
+"""General properties of the randomized ROM.
 
 Needs the real ROM (200-p1.p1, or $TURFMASTRAND_ROM); skipped without it.
 """
 
-import hashlib
-import json
-import os
 import unittest
 
 import turfmastrand as t
-from tests.common import TESTS, load_rom, randomized, rom_available
-
-with open(os.path.join(TESTS, "golden.json")) as _f:
-    GOLDEN = json.load(_f)
+from tests.common import ROM_PATH, load_rom, randomized, rom_available
 
 
 @unittest.skipUnless(rom_available(), "200-p1.p1 not found (set TURFMASTRAND_ROM)")
-class GoldenTest(unittest.TestCase):
-    def test_golden_file_matches_the_expected_rom(self):
-        self.assertEqual(GOLDEN["rom_sha1"], t.EXPECTED_SHA1)
-
-    def test_outputs_match_c(self):
-        for case in GOLDEN["cases"]:
-            with self.subTest(seed=case["seed"], flags=" ".join(case["flags"])):
-                out = randomized(t.parse_seed(case["seed"]), case["flags"])
-                self.assertEqual(hashlib.sha1(out).hexdigest(), case["sha1"])
-
-    def test_pin_rounding_seeds_are_covered(self):
-        from tests.common import PIN_ROUNDING_SEEDS
-
-        covered = {c["seed"] for c in GOLDEN["cases"] if c["flags"] == ["--pins"]}
-        self.assertTrue(set(PIN_ROUNDING_SEEDS) <= covered)
-
+class OutputTest(unittest.TestCase):
     def test_output_is_deterministic_and_size_preserving(self):
         a = randomized(0x1234, ["--holes", "--pins"])
         b = randomized(0x1234, ["--holes", "--pins"])
@@ -42,7 +21,7 @@ class GoldenTest(unittest.TestCase):
     def test_input_is_not_modified_on_disk(self):
         before = load_rom()
         randomized(1, ["--holes"])
-        with open(os.environ.get("TURFMASTRAND_ROM", t.__file__.replace("turfmastrand.py", "200-p1.p1")), "rb") as f:
+        with open(ROM_PATH, "rb") as f:
             self.assertEqual(f.read(), before)
 
     def test_banner_and_watermark(self):

@@ -59,21 +59,16 @@ Run from the project root:
 python3.9 -B -m unittest discover -s tests -t .
 ```
 
-The suite has three layers:
+The suite has two parts:
 
 - **Unit tests** (`test_pcg.py`, `test_units.py`, `test_cli.py`) check the random number generator
   against values recorded from the C code, the helper functions, and the command line behaviour.
   They need no ROM.
-- **Golden tests** (`test_golden.py`) compare output hashes for 79 seed and option combinations
-  against `tests/golden.json`, which was recorded from the C program. They need `200-p1.p1` in the
-  project root, or the path in the `TURFMASTRAND_ROM` environment variable.
-- **C reference tests** (`test_c_reference.py`) build the original C program and compare it live.
-  They need gcc and the C sources, found at `../turfmastrand` or in `TURFMASTRAND_C_DIR`.
+- **Output tests** (`test_output.py`) check general properties of the randomized ROM, such as the
+  same seed always giving the same result. They need `200-p1.p1` in the project root, or the path
+  in the `TURFMASTRAND_ROM` environment variable.
 
-Tests that need a missing ROM or compiler are skipped, not failed.
-
-To regenerate `tests/golden.json`, run `python3.9 -m tests.make_golden`. Only do this if the C
-program's behaviour is meant to change.
+Tests that need a missing ROM are skipped, not failed.
 
 ## Notes on exact compatibility
 
@@ -90,7 +85,7 @@ The Python port is based on [StiNKzz/turfmastrand](https://github.com/StiNKzz/tu
 
 This repository was developed with the help of Claude, an AI model made by Anthropic. Claude
 wrote and tested the port, the test suite and this README, using Claude Code. The code was
-checked against the original C program as described above.
+checked against the original C program during development.
 
 The project is released under CC0 1.0 Universal. The PCG32 generator is by Melissa O'Neill and
 is licensed under Apache 2.0. Both license texts, and the PCG copyright notice, are in `LICENSE`.

@@ -57,9 +57,27 @@ that ended up on each course.
 The game's code also assumes a par of 36 for nine holes and 72 for eighteen. `--holes` patches it
 to use the real par of each course for:
 
-- the colour of the OUT and TOTAL scores (under, at or over par)
+- the colour of the OUT and TOTAL scores (under, at, or over par)
 - the sound cue on the scorecard after hole 9
 - the BEST SCORE table: whether a score gets in, and the score to par it shows
+
+The two-player scorecards below are both from the USA course (Grand Canyon), and both players took
+the same strokes on each:
+
+- **Before:** the stock ROM, with the course's original pars of 36 and 72.
+- **After:** a ROM shuffled with `--seed 7 --holes`. The par rows show the new holes, with pars of 38
+  and 70, and every score is coloured by the new pars.
+
+Yellow is under par, white is par, and blue is over par:
+
+| Score | Before | After |
+|---|---|---|
+| Player 1 OUT: 37 | 1 over (blue) | 1 under (yellow) |
+| Player 2 OUT: 38 | 2 over (blue) | par (white) |
+| Player 1 TOTAL: 70 | 2 under (yellow) | par (white) |
+| Player 2 TOTAL: 72 | par (white) | 2 over (blue) |
+
+![Two-player scorecards from the USA course: the stock ROM, and a shuffled ROM with matching pars](docs/scorecard-before-after.png)
 
 ## Files
 
@@ -67,6 +85,7 @@ to use the real par of each course for:
   It is a single file and can be distributed on its own.
 - `LICENSE`: CC0 1.0 Universal for the project, plus the Apache 2.0 license for the bundled PCG code.
 - `tests/`: the test suite (see below).
+- `docs/`: the image used in this README.
 
 ## Tests
 
@@ -103,8 +122,12 @@ Tests that need a missing ROM are skipped, not failed.
 The Python port is based on [StiNKzz/turfmastrand](https://github.com/StiNKzz/turfmastrand).
 
 This repository was developed with the help of Claude, an AI model made by Anthropic. Claude
-wrote and tested the port, the test suite and this README, using Claude Code. The code was
+wrote and tested the port, the test suite, and this README, using Claude Code. The code was
 checked against the original C program during development.
 
 The project is released under CC0 1.0 Universal. The PCG32 generator is by Melissa O'Neill and
 is licensed under Apache 2.0. Both license texts, and the PCG copyright notice, are in `LICENSE`.
+
+The screenshots in `docs/` contain artwork from Neo Turf Masters (© 1996 Nazca Corporation). The
+artwork belongs to its respective owners, is included only to illustrate the scorecard fix, and
+isn't covered by the licenses above.

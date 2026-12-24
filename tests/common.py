@@ -3,6 +3,7 @@
 import hashlib
 import os
 import sys
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -39,3 +40,10 @@ def randomized(seed: int, flags) -> bytes:
     data = bytearray(load_rom())
     turfmastrand.randomize(data, seed, "--holes" in flags, "--pins" in flags)
     return bytes(data)
+
+
+def randomized_without_scorecard(seed: int, flags) -> bytes:
+    """The output without the scorecard and par total patches."""
+    with mock.patch.object(turfmastrand, "patch_scorecard", lambda data: None), \
+            mock.patch.object(turfmastrand, "patch_par_totals", lambda data: None):
+        return randomized(seed, flags)

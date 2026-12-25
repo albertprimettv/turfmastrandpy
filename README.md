@@ -61,12 +61,13 @@ to use the real par of each course for:
 - the sound cue on the scorecard after hole 9
 - the BEST SCORE table: whether a score gets in, and the score to par it shows
 
-The two-player scorecards below are both from the USA course (Grand Canyon), and both players took
-the same strokes on each:
+The two-player scorecards below are both from the USA course (Grand Canyon), shuffled with
+`--seed 7 --holes`. The holes and the strokes are the same on each:
 
-- **Before:** the stock ROM, with the course's original pars of 36 and 72.
-- **After:** a ROM shuffled with `--seed 7 --holes`. The par rows show the new holes, with pars of 38
-  and 70, and every score is coloured by the new pars.
+- **Before:** version 0.1, without the fix. The par rows still show the original holes, with pars of
+  36 and 72, and the OUT and TOTAL scores are coloured by those pars.
+- **After:** version 0.2. The par rows show the new holes, with pars of 38 and 70, and the OUT and
+  TOTAL scores are coloured by the new pars.
 
 Yellow is under par, white is par, and blue is over par:
 
@@ -77,7 +78,7 @@ Yellow is under par, white is par, and blue is over par:
 | Player 1 TOTAL: 70 | 2 under (yellow) | par (white) |
 | Player 2 TOTAL: 72 | par (white) | 2 over (blue) |
 
-![Two-player scorecards from the USA course: the stock ROM, and a shuffled ROM with matching pars](docs/scorecard-before-after.png)
+![Two-player scorecards from the USA course: a shuffled ROM with the original pars, and the same ROM with matching pars](docs/scorecard-before-after.png)
 
 ## Files
 
